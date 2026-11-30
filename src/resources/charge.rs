@@ -1,5 +1,5 @@
 use std::fmt;
-use time::{OffsetDateTime};
+use time::{Date, OffsetDateTime};
 use http_types::Url;
 use serde::{Deserialize, Serialize};
 
@@ -92,9 +92,8 @@ pub struct VerifyCharge<'a> {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum SortByField {
+pub enum ChargeSortField {
     CreatedAt,
-    CapturedAt,
     Amount
 }
 
@@ -102,12 +101,14 @@ pub enum SortByField {
 pub struct ChargeSearchParams<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub query: Option<&'a str>,
-    #[serde(with = "time::serde::iso8601::option", skip_serializing_if = "Option::is_none")]
-    pub start_date: Option<OffsetDateTime>,
-    #[serde(with = "time::serde::iso8601::option", skip_serializing_if = "Option::is_none")]
-    pub end_date: Option<OffsetDateTime>,
+    /// Only return results created on or after this date.
+    #[serde(with = "crate::params::search_date", skip_serializing_if = "Option::is_none")]
+    pub start_date: Option<Date>,
+    /// Only return results created before this date.
+    #[serde(with = "crate::params::search_date", skip_serializing_if = "Option::is_none")]
+    pub end_date: Option<Date>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sort_by: Option<SortByField>,
+    pub sort: Option<ChargeSortField>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<SortDirection>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -139,7 +140,7 @@ impl Charge {
         client.get_query("/charges", &params)
     }
 
-    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<Result<Charge, PinError>> {
+    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<'_, Result<Charge, PinError>> {
         paginate(
             move |page, per_page| {
                 Charge::list(client, Some(page), Some(per_page))
@@ -167,12 +168,11 @@ impl fmt::Display for Charge {
     }
 }
 
-impl fmt::Display for SortByField {
+impl fmt::Display for ChargeSortField {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            SortByField::CreatedAt => write!(f, "created_at"),
-            SortByField::CapturedAt => write!(f, "captured_at"),
-            SortByField::Amount => write!(f, "amount")
+            ChargeSortField::CreatedAt => write!(f, "created_at"),
+            ChargeSortField::Amount => write!(f, "amount")
         }
     }
 }

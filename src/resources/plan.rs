@@ -94,7 +94,7 @@ impl Plan {
         client.get_query("/plans", &params)
     }
 
-    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<Result<Plan, PinError>> {
+    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<'_, Result<Plan, PinError>> {
         paginate(
             move |page, per_page| {
                 Plan::list(client, Some(page), Some(per_page))

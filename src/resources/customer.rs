@@ -64,7 +64,7 @@ impl Customer {
         client.get_query("/customers", &params)
     }
 
-    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<Result<Customer, PinError>> {
+    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<'_, Result<Customer, PinError>> {
         paginate(
             move |page, per_page| {
                 Customer::list(client, Some(page), Some(per_page))

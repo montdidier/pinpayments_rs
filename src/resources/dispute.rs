@@ -30,13 +30,13 @@ pub struct Dispute {
 pub struct DisputeSearchParams<'a> {
     pub query: Option<&'a str>,
     pub status: Option<&'a str>,
-    pub sort: Option<SortByField>,
+    pub sort: Option<DisputeSortField>,
     pub direction: Option<SortDirection>,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum SortByField {
+pub enum DisputeSortField {
     ReceivedAt,
     EvidenceRequiredBy,
     Amount
@@ -53,7 +53,7 @@ impl Dispute {
         client.get_query("/disputes", &params)
     }
 
-    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<Result<Dispute, PinError>> {
+    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<'_, Result<Dispute, PinError>> {
         paginate(
             move |page, per_page| {
                 Dispute::list(client, Some(page), Some(per_page))

@@ -1,5 +1,5 @@
-use pinpayments::{Client, Charge, ChargeSearchParams, SortByField, SortDirection};
-//use time::macros::datetime;
+use pinpayments::{Client, Charge, ChargeSearchParams, ChargeSortField, SortDirection};
+use time::macros::date;
 
 #[tokio::main]
 async fn main() { 
@@ -27,17 +27,12 @@ async fn main() {
 
     println!("Result is {charge:?}");
 
-//    let search_params = ChargeSearchParams {
-//        query: Some("Kruger"),
-//        start_date: Some(datetime!(2017-02-24 3:10:49 UTC)),
-//        end_date: None,
-//        sort_by: Some(SortByField::CreatedAt),
-//        direction: Some(SortDirection::Asc),
-//        page: None,
-//        per_page: None
-//    };
-//
-    let search_params = ChargeSearchParams { ..Default::default() };
+    let search_params = ChargeSearchParams {
+        start_date: Some(date!(2017-02-24)),
+        sort: Some(ChargeSortField::CreatedAt),
+        direction: Some(SortDirection::Desc),
+        ..Default::default()
+    };
 
     let searched_charges = Charge::search(&client, search_params).await.unwrap();
 

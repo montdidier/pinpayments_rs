@@ -169,3 +169,47 @@ async fn delete_plan_test() {
 
     assert_eq!(result, StatusCode::NO_CONTENT);
 }
+
+#[tokio::test]
+async fn list_plans_with_paginator_test() {
+    use futures::StreamExt;
+
+    // /plans returns only count/per_page/current (no next/pages), so the paginator must derive
+    // further pages from the count, and must start at page 1.
+    let mut page1 = common::get_fixture("tests/fixtures/get-plans.json");
+    page1["pagination"] = serde_json::json!({ "count": 2, "per_page": 1, "current": 1 });
+    let mut page2 = page1.clone();
+    page2["response"][0]["token"] = serde_json::json!("plan_SecondPagePlanTokenXyz");
+    page2["pagination"] = serde_json::json!({ "count": 2, "per_page": 1, "current": 2 });
+
+    let server = common::SERVER_POOL.get_server();
+
+    server.expect(
+        Expectation::matching(all_of![
+            request::method_path("GET", "/1/plans"),
+            request::query(url_decoded(contains(("page", "1")))),
+            request::query(url_decoded(contains(("per_page", "1")))),
+        ])
+        .times(1)
+        .respond_with(json_encoded(page1))
+    );
+    server.expect(
+        Expectation::matching(all_of![
+            request::method_path("GET", "/1/plans"),
+            request::query(url_decoded(contains(("page", "2")))),
+        ])
+        .times(1)
+        .respond_with(json_encoded(page2))
+    );
+
+    let client = Client::from_url(server.url_str("/1/").as_str(), "sk_test_12345");
+
+    let plans: Vec<Plan> = Plan::list_with_paginator(&client, Some(1))
+        .map(|p| p.unwrap())
+        .collect()
+        .await;
+
+    assert_eq!(plans.len(), 2);
+    assert_eq!(plans[0].token, "plan_ZyDee4HNeUHFHC4SpM2idg");
+    assert_eq!(plans[1].token, "plan_SecondPagePlanTokenXyz");
+}

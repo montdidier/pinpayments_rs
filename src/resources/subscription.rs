@@ -68,7 +68,7 @@ impl Subscription {
         client.get_query("/subscriptions", &params)
     }
 
-    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<Result<Subscription, PinError>> {
+    pub fn list_with_paginator(client: &Client, per_page: Option<u32>) -> Paginator<'_, Result<Subscription, PinError>> {
         paginate(
             move |page, per_page| {
                 Subscription::list(client, Some(page), Some(per_page))
