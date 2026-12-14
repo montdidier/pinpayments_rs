@@ -53,13 +53,13 @@ async fn card_create_test() {
     assert_eq!(card.issuing_country, "US");
     assert_eq!(card.expiry_month, 5);
     assert_eq!(card.expiry_year, 2024);
-    assert_eq!(card.name, "Roland Robot");
-    assert_eq!(card.address_line1, "42 Sevenoaks St");
+    assert_eq!(card.name.as_deref().unwrap(), "Roland Robot");
+    assert_eq!(card.address_line1.as_deref().unwrap(), "42 Sevenoaks St");
     assert_eq!(card.address_line2.unwrap(), "");
-    assert_eq!(card.address_city, "Lathlain");
+    assert_eq!(card.address_city.as_deref().unwrap(), "Lathlain");
     assert_eq!(card.address_postcode.unwrap(), "6454");
     assert_eq!(card.address_state.unwrap(), "WA");
-    assert_eq!(card.address_country, "Australia");
+    assert_eq!(card.address_country.as_deref().unwrap(), "Australia");
     assert_eq!(card.network_type, None);
     assert_eq!(card.network_format, None);
     assert_eq!(card.customer_token, None);

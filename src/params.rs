@@ -54,15 +54,17 @@ where
     Request: 'a + Fn(u32, u32) -> Response<Page<T>> + Send,
 {
     use async_stream::stream;
-    let mut page_n = 0;
+    // Pin Payments pages are 1-indexed.
+    let mut page_n = 1;
     Box::pin(stream! {
         loop {
             let request = req(page_n, per_page);
             let page = request.await?;
+            let has_more = page.pagination.has_more() && !page.items.is_empty();
             for item in page.items {
                 yield Ok(item);
             }
-            if page.pagination.next.is_none() {
+            if !has_more {
                 break;
             }
             page_n += 1
@@ -78,6 +80,23 @@ pub struct PaginationDetails {
     pub per_page: u32,
     pub pages: Option<u32>,
     pub count: u64
+}
+
+impl PaginationDetails {
+    /// Whether there are further pages after this one.
+    ///
+    /// Most endpoints return the full pagination object (`next`, `previous`, `pages`), but some
+    /// (e.g. plans and subscriptions) only return `current`, `per_page` and `count`. In that case
+    /// the presence of further pages is derived from the total count.
+    pub fn has_more(&self) -> bool {
+        if self.next.is_some() {
+            return true;
+        }
+        if self.pages.is_some() {
+            return false;
+        }
+        self.current.saturating_mul(self.per_page as u64) < self.count
+    }
 }
 
 /// A single page of a paginated list of objects.
@@ -99,10 +118,35 @@ pub struct RangeBounds<T> {
     pub lte: Option<T>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SortDirection {
     Asc = 1,
     Desc = -1
+}
+
+impl Serialize for SortDirection {
+    /// The API expects `1` for ascending and `-1` for descending.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_i8(*self as i8)
+    }
+}
+
+/// Serializes an optional date in the `YYYY/MM/DD` format expected by the search endpoints.
+pub mod search_date {
+    use serde::Serializer;
+    use time::{Date, macros::format_description};
+
+    pub fn serialize<S: Serializer>(date: &Option<Date>, serializer: S) -> Result<S::Ok, S::Error> {
+        match date {
+            Some(d) => {
+                let formatted = d
+                    .format(format_description!("[year]/[month]/[day]"))
+                    .map_err(serde::ser::Error::custom)?;
+                serializer.serialize_str(&formatted)
+            }
+            None => serializer.serialize_none(),
+        }
+    }
 }
 
 impl<T> Default for RangeBounds<T> {
@@ -136,6 +180,47 @@ pub fn unpack_contained<T: 'static>(container_response: Response<Single<T>>) -> 
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn pagination(current: u64, next: Option<u64>, pages: Option<u32>, per_page: u32, count: u64) -> PaginationDetails {
+        PaginationDetails { current, previous: None, next, per_page, pages, count }
+    }
+
+    #[test]
+    fn has_more_with_full_pagination() {
+        assert!(pagination(1, Some(2), Some(2), 25, 30).has_more());
+        assert!(!pagination(2, None, Some(2), 25, 30).has_more());
+    }
+
+    #[test]
+    fn has_more_with_count_only_pagination() {
+        // e.g. /plans and /subscriptions, which omit next/previous/pages
+        assert!(pagination(1, None, None, 25, 30).has_more());
+        assert!(!pagination(2, None, None, 25, 30).has_more());
+        assert!(!pagination(1, None, None, 25, 25).has_more());
+        assert!(!pagination(1, None, None, 25, 0).has_more());
+    }
+
+    #[test]
+    fn sort_direction_serializes_as_integer() {
+        #[derive(Serialize)]
+        struct Q { direction: SortDirection }
+        assert_eq!(serde_qs::to_string(&Q { direction: SortDirection::Asc }).unwrap(), "direction=1");
+        assert_eq!(serde_qs::to_string(&Q { direction: SortDirection::Desc }).unwrap(), "direction=-1");
+    }
+
+    #[test]
+    fn search_date_serializes_as_slash_date() {
+        #[derive(Serialize)]
+        struct Q {
+            #[serde(with = "search_date", skip_serializing_if = "Option::is_none")]
+            start_date: Option<time::Date>,
+        }
+        let q = Q { start_date: Some(time::macros::date!(2012-12-25)) };
+        assert_eq!(serde_qs::to_string(&q).unwrap(), "start_date=2012%2F12%2F25");
+        assert_eq!(serde_qs::to_string(&Q { start_date: None }).unwrap(), "");
+    }
+
     #[test]
     fn to_snakecase() {
         use super::to_snakecase;

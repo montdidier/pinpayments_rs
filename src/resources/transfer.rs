@@ -1,4 +1,4 @@
-use time::{OffsetDateTime};
+use time::{Date, OffsetDateTime};
 use serde::{Deserialize, Serialize};
 use crate::ids::{RecipientId, TransferId};
 use crate::params::{Page, unpack_contained, SortDirection};
@@ -39,7 +39,7 @@ pub struct Transfer {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum SortByField {
+pub enum TransferSortField {
     PaidAt
 }
 
@@ -47,12 +47,14 @@ pub enum SortByField {
 pub struct TransferSearchParams<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub query: Option<&'a str>,
-    #[serde(with = "time::serde::iso8601::option", skip_serializing_if = "Option::is_none")]
-    pub start_date: Option<OffsetDateTime>,
-    #[serde(with = "time::serde::iso8601::option", skip_serializing_if = "Option::is_none")]
-    pub end_date: Option<OffsetDateTime>,
+    /// Only return results created on or after this date.
+    #[serde(with = "crate::params::search_date", skip_serializing_if = "Option::is_none")]
+    pub start_date: Option<Date>,
+    /// Only return results created before this date.
+    #[serde(with = "crate::params::search_date", skip_serializing_if = "Option::is_none")]
+    pub end_date: Option<Date>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sort_by: Option<SortByField>,
+    pub sort: Option<TransferSortField>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<SortDirection>,
     #[serde(skip_serializing_if = "Option::is_none")]

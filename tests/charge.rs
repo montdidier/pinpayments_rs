@@ -1,7 +1,7 @@
-use pinpayments::{Client, Currency, CreateCharge, Charge, CardParams};
+use pinpayments::{Client, Currency, CreateCharge, Charge, CardParams, ChargeSearchParams, ChargeSortField, SortDirection};
 use httptest::{Expectation, matchers::*, responders::*};
 use surf::http::auth::BasicAuth;
-use time::macros::datetime;
+use time::macros::{date, datetime};
 
 pub mod common;
 
@@ -80,7 +80,7 @@ async fn charge_create_test() {
     assert_eq!(charge.card.issuing_country, "US");
     assert_eq!(charge.card.expiry_month, 5);
     assert_eq!(charge.card.expiry_year, 2024);
-    assert_eq!(charge.card.name, "Roland Robot");
+    assert_eq!(charge.card.name.as_deref().unwrap(), "Roland Robot");
 }
 
 #[tokio::test]
@@ -224,4 +224,69 @@ async fn charge_verify_test() {
 
     assert_eq!(charge.success, true);
     assert_eq!(charge.token, "ch_lfUYEBK14zotCTykezJkfg");
+}
+
+#[tokio::test]
+async fn charge_search_query_params_test() {
+    let json = common::get_fixture("tests/fixtures/get-charges.json");
+
+    let server = common::SERVER_POOL.get_server();
+
+    server.expect(
+        Expectation::matching(all_of![
+            request::method_path("GET", "/1/charges/search"),
+            request::query(url_decoded(contains(("query", "coffee")))),
+            request::query(url_decoded(contains(("start_date", "2012/12/25")))),
+            request::query(url_decoded(contains(("end_date", "2013/12/25")))),
+            request::query(url_decoded(contains(("sort", "amount")))),
+            request::query(url_decoded(contains(("direction", "-1")))),
+            request::query(url_decoded(not(contains(key("sort_by"))))),
+        ])
+        .respond_with(json_encoded(json))
+    );
+
+    let client = Client::from_url(server.url_str("/1/").as_str(), "sk_test_12345");
+
+    let charges = Charge::search(
+            &client,
+            ChargeSearchParams {
+                query: Some("coffee"),
+                start_date: Some(date!(2012-12-25)),
+                end_date: Some(date!(2013-12-25)),
+                sort: Some(ChargeSortField::Amount),
+                direction: Some(SortDirection::Desc),
+                ..Default::default()
+            }
+        )
+        .await
+        .unwrap();
+
+    assert!(!charges.items.is_empty());
+}
+
+#[tokio::test]
+async fn get_charge_with_wallet_card_test() {
+    // Apple Pay / Google Pay / network token cards return null cardholder name and address.
+    let mut json = common::get_fixture("tests/fixtures/get-charge.json");
+    for field in ["name", "address_line1", "address_line2", "address_city", "address_postcode", "address_state", "address_country"] {
+        json["response"]["card"][field] = serde_json::Value::Null;
+    }
+
+    let server = common::SERVER_POOL.get_server();
+
+    server.expect(
+        Expectation::matching(request::method_path("GET", "/1/charges/ch_lfUYEBK14zotCTykezJkfg"))
+            .respond_with(json_encoded(json))
+    );
+
+    let client = Client::from_url(server.url_str("/1/").as_str(), "sk_test_12345");
+
+    let charge = Charge::retrieve(&client, &"ch_lfUYEBK14zotCTykezJkfg".parse().unwrap())
+        .await
+        .unwrap();
+
+    assert_eq!(charge.card.name, None);
+    assert_eq!(charge.card.address_line1, None);
+    assert_eq!(charge.card.address_city, None);
+    assert_eq!(charge.card.address_country, None);
 }
