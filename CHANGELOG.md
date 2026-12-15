@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- `Event` resource (`list`, `list_with_paginator`, `retrieve`) with a typed `EventType` and the
+  related object deserialized into `EventObject`.
+- `WebhookEndpoint` resource (`create`, `list`, `list_with_paginator`, `retrieve`, `delete`).
+- `Webhook` resource (`list`, `list_with_paginator`, `retrieve`, `replay`).
+- `Webhook::construct_event` to verify the `Pin-Signature` header of incoming webhook requests and
+  parse the body into an `Event`.
+
 ### Fixed
 
 - Paginators now start at page 1 (Pin Payments pages are 1-indexed) and no longer stop after the

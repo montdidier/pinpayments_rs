@@ -5,7 +5,7 @@ members = [
 
 [package]
 name = "pinpayments_rs"
-version = "0.1.0"
+version = "0.2.0"
 description = "API bindings for the Pin Payments HTTP API"
 rust-version = "1.65.0"
 authors = [
@@ -22,6 +22,7 @@ exclude = [
   ".github/*",
   ".gitignore",
   "tests/*",
+  "examples/webhook-rocket/*",
   "tags",
   "run.sh",
   "test.sh",
@@ -54,6 +55,9 @@ uuid = { version = "1.6.1", optional=true, features=["v4"] }
 time = { version = "0.3.30", features=["serde", "formatting", "parsing", "macros"] }
 
 futures-util = { version = "0.3.21" }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
 #serde_struct_wrapper = "0.3.2"
 
 [dev-dependencies]
