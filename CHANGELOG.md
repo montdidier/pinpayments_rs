@@ -10,7 +10,6 @@
 - `Webhook` resource (`list`, `list_with_paginator`, `retrieve`, `replay`).
 - `Webhook::construct_event` to verify the `Pin-Signature` header of incoming webhook requests and
   parse the body into an `Event`.
-- `examples/webhook-rocket`, a Rocket server receiving Pin Payments webhooks.
 
 ### Fixed
 
