@@ -11,6 +11,9 @@ mod plan;
 mod subscription;
 mod dispute;
 mod file;
+mod event;
+mod webhook_endpoint;
+mod webhook;
 
 pub use currency::*;
 pub use charge::*;
@@ -25,3 +28,6 @@ pub use plan::*;
 pub use subscription::*;
 pub use dispute::*;
 pub use file::*;
+pub use event::*;
+pub use webhook_endpoint::*;
+pub use webhook::*;

@@ -1,0 +1,14 @@
+{
+  "response": {
+    "token": "whr_87H4fafROQsdI5PrtyI",
+    "status": "pending",
+    "url": "https://example.org/webhooks/",
+    "event_token": "evt_12K4fafROQsdI5PdwLkX",
+    "webhook_endpoint_token": "whe_4I23afROQsdI5Csjo",
+    "created_at": "2023-06-20T03:10:49Z",
+    "accepted_at": null,
+    "next_run": null,
+    "retries": 0,
+    "errors": {}
+  }
+}
